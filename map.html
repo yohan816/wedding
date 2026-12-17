@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>오시는 길 - 네이버 지도</title>
+  <style>
+    html, body, #map {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #F4F2EE; font-family: sans-serif;
+    }
+    .err-box {
+      display: none; height: 100%;
+      align-items: center; justify-content: center;
+      text-align: center; padding: 20px;
+      color: #666; font-size: 13px; line-height: 1.6;
+    }
+  </style>
+  <script type="text/javascript" src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId={cmywmrudp3}"></script>
+</head>
+<body>
+  <div id="map"></div>
+  <div id="errBox" class="err-box">
+    네이버 지도를 불러오지 못했습니다.<br>
+    Client ID 또는 Web 서비스 URL 등록을 확인해 주세요.
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const lat = parseFloat(params.get('lat')) || 37.5673;
+    const lng = parseFloat(params.get('lng')) || 126.8266;
+    const venueName = params.get('name') || '보타닉파크웨딩';
+
+    window.navermap_authFailure = function () {
+      document.getElementById('map').style.display = 'none';
+      document.getElementById('errBox').style.display = 'flex';
+    };
+
+    if (typeof naver === 'undefined' || !naver.maps) {
+      window.navermap_authFailure();
+    } else {
+      const position = new naver.maps.LatLng(lat, lng);
+      const map = new naver.maps.Map('map', {
+        center: position,
+        zoom: 16, minZoom: 12, maxZoom: 19,
+        scrollWheel: false,
+        scaleControl: true, logoControl: true, mapDataControl: true,
+        zoomControl: true,
+        zoomControlOptions: {
+          style: naver.maps.ZoomControlStyle.LARGE,
+          position: naver.maps.Position.TOP_RIGHT
+        }
+      });
+
+      const pinSvg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="42" viewBox="0 0 32 42">
+          <path d="M16 1C7.7 1 1 7.7 1 16c0 10.6 13.4 23.4 14.3 24.3a1 1 0 0 0 1.4 0C17.6 39.4 31 26.6 31 16 31 7.7 24.3 1 16 1z" fill="#2E8CFE" stroke="#FFFFFF" stroke-width="2"/>
+          <circle cx="16" cy="15.5" r="7.5" fill="#FFFFFF"/>
+          <path d="M12.5 14l3.5 4.2 3.5-4.2h-7z" fill="#2E8CFE"/>
+        </svg>
+      `;
+
+      const marker = new naver.maps.Marker({
+        position: position, map: map, title: venueName,
+        icon: {
+          content: pinSvg,
+          size: new naver.maps.Size(32, 42),
+          anchor: new naver.maps.Point(16, 41)
+        }
+      });
+
+      const infoWindow = new naver.maps.InfoWindow({
+        content: `<div style="padding:6px 10px; font-size:12.5px; font-weight:700; color:#2E2B28; white-space:nowrap;">${venueName.replace(/</g, '&lt;')}</div>`,
+        borderColor: '#E5DFD7', borderWidth: 1,
+        anchorSize: new naver.maps.Size(10, 10)
+      });
+
+      naver.maps.Event.addListener(marker, 'click', function () {
+        if (infoWindow.getMap()) infoWindow.close();
+        else infoWindow.open(map, marker);
+      });
+    }
+  </script>
+</body>
+</html>
