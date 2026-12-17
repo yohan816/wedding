@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>오시는 길 - 네이버 지도</title>
   <style>
@@ -11,9 +12,13 @@
     }
     .err-box {
       display: none; height: 100%;
+      flex-direction: column;
       align-items: center; justify-content: center;
       text-align: center; padding: 20px;
       color: #666; font-size: 13px; line-height: 1.6;
+    }
+    .err-detail {
+      margin-top: 8px; font-size: 11px; color: #999; word-break: break-all;
     }
   </style>
   <script type="text/javascript" src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=cmywmrudp3"></script>
@@ -21,8 +26,8 @@
 <body>
   <div id="map"></div>
   <div id="errBox" class="err-box">
-    네이버 지도를 불러오지 못했습니다.<br>
-    Client ID 또는 Web 서비스 URL 등록을 확인해 주세요.
+    <div>네이버 지도를 불러오지 못했습니다.</div>
+    <div id="errDetail" class="err-detail"></div>
   </div>
 
   <script>
@@ -31,13 +36,18 @@
     const lng = parseFloat(params.get('lng')) || 126.8266;
     const venueName = params.get('name') || '보타닉파크웨딩';
 
-    window.navermap_authFailure = function () {
+    function showError(reason) {
       document.getElementById('map').style.display = 'none';
       document.getElementById('errBox').style.display = 'flex';
+      document.getElementById('errDetail').textContent = `${reason} | ${window.location.origin}`;
+    }
+
+    window.navermap_authFailure = function () {
+      showError('네이버 API 인증 거절 (결제수단/키/URL 확인)');
     };
 
     if (typeof naver === 'undefined' || !naver.maps) {
-      window.navermap_authFailure();
+      showError('네이버 지도 스크립트 로드 실패');
     } else {
       const position = new naver.maps.LatLng(lat, lng);
       const map = new naver.maps.Map('map', {
